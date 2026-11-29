@@ -16,6 +16,8 @@ st.markdown("**_Todo el código fue escrito por mí._**")
 
 st.divider()
 
+
+
 colset1, colset2 = st.columns(2)
 with colset1:
     semilla = st.number_input("Semilla para el RNG:", step=1)
@@ -30,6 +32,8 @@ with colset2:
         l_por_linea = st.slider("Letras por línea:", 1, 10, 8)
 
 st.divider()
+
+
 
 codificar = False
 
@@ -55,6 +59,8 @@ if not "mensaje" in st.session_state:
 mensaje = st.session_state.mensaje
 
 pendiente = ""
+valido = True
+
 if not is_ascii_art:
     col1_1, col1_2 = st.columns(2)
     with col1_1:
@@ -80,7 +86,7 @@ if not is_ascii_art:
         if valido:
             st.success("Mensaje válido.")
         else:
-            st.error("Mensaje inválido, los caracteres inválidos se mostrarán como huecos.")
+            st.error("Mensaje inválido.")
 else:
     col1_1, col1_2 = st.columns([1, 2])
 
@@ -96,35 +102,29 @@ else:
                 print(m, ord(m))
                 valido = False
                 break
-        if valido:
-            st.success("Mensaje válido.")
-        else:
-            st.error("Mensaje inválido, los caracteres inválidos se mostrarán como huecos.")
 
     with col1_2:
         st.code(pendiente, language=None)
 
-    
-
-
-if st.button("Capturar"):
+if valido and st.button("Capturar"):
     st.session_state.mensaje = pendiente
     mensaje = pendiente
     print("Mensaje capturado")
-if mensaje != "":
-    codificar = True
-
 
 st.divider()
+
+
 
 st.header("2. Codificar:")
 
 col2_1, col2_2 = st.columns([2, 3])
 
+M = reed_solomon.convertir_texto(mensaje, ascii)
+C = reed_solomon.codificar(M)
+
 with col2_1:
     st.subheader("2.1 Convertir a base 7:")
     
-    M = reed_solomon.convertir_texto(mensaje, ascii)
     texto = ""
 
     for i in range(len(mensaje)):
@@ -148,9 +148,8 @@ with col2_1:
 with col2_2:
     st.subheader("2.2 Codificar con Reed-Solomon:")
     
-    C = reed_solomon.codificar(M)
+    
     texto = ""
-
     for i in range(len(mensaje)):
         letra = mensaje[i].upper()
         if letra == " ":
@@ -177,19 +176,22 @@ if st.button("Enviar"):
 
 st.divider()
 
-if st.session_state.get("reenviar") == True:
-    random.seed(st.session_state.semilla_override)
+
 
 st.header("3. Canal")
+
+if st.session_state.get("reenviar") == True:
+    random.seed(st.session_state.semilla_override)
 
 st.write("El mensaje enviado ahora pasará por un canal, el cual puede introducir ruido y errores al mensaje.")
 
 col3_1, col3_2 = st.columns(2)
 
+R = []
+
 with col3_1:
     radio = st.radio("Elige método de ruido:", ["Sin ruido", "Probabilístico", "Ráfaga", "Entrada Manual"])
 with col3_2:
-    R = []
     st.session_state.probabilidad = -1
 
     match radio:
@@ -197,6 +199,7 @@ with col3_2:
             st.subheader("Sin ruido")
             if "codificado" in st.session_state:
                 R = st.session_state.codificado
+        
         case "Probabilístico":
             st.subheader("Ruido Probabilístico")
             st.write("Cada número de cada bloque tendrá una probabilidad p de recibir un error e de 1 a 6.")
@@ -206,8 +209,7 @@ with col3_2:
             if "codificado" in st.session_state:
                 aleatorio = random.random()
                 R = canal.enviar_ruido_probabilistico(st.session_state.codificado, st.session_state.probabilidad, aleatorio)
-            else:
-                R = []
+
         case "Ráfaga":
             st.subheader("Ruido en Ráfaga")
             st.write("""Con todos los números de todos los bloques tomados en una sóla línea,
@@ -235,29 +237,36 @@ with col3_2:
             st.session_state.con_ruido = R
             st.session_state.reenviar = False
             print("Mensaje pasado al receptor");
+
     if st.session_state.get("reenviar"):
         st.session_state.con_ruido = R
 
 st.divider()
 
+
+
 st.header("4. Recibir")
+
+if "con_ruido" in st.session_state:
+    R = st.session_state.con_ruido
+    C = reed_solomon.decodificar(R, False)
+else:
+    R = []
+    C = []
 
 col4_1, col4_2 = st.columns([2, 1])
 
 with col4_1:
     texto = ""
 
-    if "con_ruido" in st.session_state:
-        R = st.session_state.con_ruido
-        texto = ""
-        for i in range(len(R)):
-            for n in R[i]:
-                if n is None:
-                    continue
-                texto += str(n.valor) + "&nbsp;"
-            texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
-            if limitar_letras and i % l_por_linea == l_por_linea - 1:
-                texto += "\n\n"
+    for i in range(len(R)):
+        for n in R[i]:
+            if n is None:
+                continue
+            texto += str(n.valor) + "&nbsp;"
+        texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
+        if limitar_letras and i % l_por_linea == l_por_linea - 1:
+            texto += "\n\n"
     
     with st.expander("Datos recibidos:", True):
         st.write(texto)
@@ -265,38 +274,32 @@ with col4_1:
 with col4_2:
     texto = ""
 
-    if "con_ruido" in st.session_state:
-        R = st.session_state.con_ruido
-        C = reed_solomon.decodificar(R, False)
-
-        texto = ""
-        for i in range(len(C)):
-            if C[i] is None:
-                texto += "Error"
-            else:
-                for n in C[i]:
-                    if n is None:
-                        continue
-                    texto += str(n.valor) + "&nbsp;"
-            texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
-            if limitar_letras and i % l_por_linea == l_por_linea - 1:
-                texto += "\n\n"
+    for i in range(len(C)):
+        if C[i] is None:
+            texto += "Error"
+        else:
+            for n in C[i]:
+                if n is None:
+                    continue
+                texto += str(n.valor) + "&nbsp;"
+        texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
+        if limitar_letras and i % l_por_linea == l_por_linea - 1:
+            texto += "\n\n"
     
     with st.expander("Datos convertidos, sin corregir:", True):
         st.write(texto)
 
-if "con_ruido" in st.session_state:
-    st.write("Datos convertidos, decodificados, sin corregir:")
-    R = st.session_state.con_ruido
-    C = reed_solomon.decodificar(R, False)
-    texto = reed_solomon.desconvertir_texto(C, ascii, False)
-    if not is_ascii_art:
-        st.subheader(texto)
-    else:
-        st.code(texto, language=None)
-    st.write("Lugares donde aparece un tache son letras que tuvieron un error en transporte.")
+st.write("Datos decodificados, desconvertidos, sin corregir:")
+texto = reed_solomon.desconvertir_texto(C, ascii, False)
+if not is_ascii_art:
+    st.subheader(texto)
+else:
+    st.code(texto, language=None)
+st.write("Lugares donde aparece un tache son letras que tuvieron un error en transporte.")
 
 st.divider()
+
+
 
 st.header("5. Corregir")
 
@@ -306,105 +309,104 @@ st.write("Ahora vamos a intentar corregir los datos recibidos.")
 
 col5_1, col5_2 = st.columns([2, 1])
 
+if "con_ruido" in st.session_state:
+    C = reed_solomon.corregir_todo(st.session_state.con_ruido)
+    st.session_state.corregido = C
+
+    M = reed_solomon.decodificar(C, False)
+else:
+    C = []
+    M = []
+
 with col5_1:
     texto = ""
 
-    if "con_ruido" in st.session_state:
-        R = st.session_state.con_ruido
-        C = reed_solomon.corregir_todo(R)
-        st.session_state.corregido = C
-        texto = ""
-        for i in range(len(C)):
-            if C[i] is None:
-                texto += "Error"
-            else:
-                for n in C[i]:
-                    if n is None:
-                        continue
-                    texto += str(n.valor) + "&nbsp;"
-            texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
-            if limitar_letras and i % l_por_linea == l_por_linea - 1:
-                texto += "\n\n"
+    for i in range(len(C)):
+        if C[i] is None:
+            texto += "Error"
+        else:
+            for n in C[i]:
+                if n is None:
+                    continue
+                texto += str(n.valor) + "&nbsp;"
+        texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
+        if limitar_letras and i % l_por_linea == l_por_linea - 1:
+            texto += "\n\n"
     
     with st.expander("Datos recibidos corregidos:", True):
         st.write(texto)
 
     if "Error" in texto:
-            st.text("Podemos ver que hay errores todavía, por lo que habrá que pedir que lo vuelvan a mandar.")
-    
-            reenvios_maximos = st.number_input("Reenvíos máximos:", 0, 10000, value=1000)
-    
-            if st.button("Pedir reenvío"):
-                st.session_state.intentos = 1
-                st.session_state.reenviar = True
-                print("Reenvío solicitado")
-    
-            if st.session_state.get("reenviar") == True:
-                st.session_state.semilla_override = random.random()
-                rerun = True
-                st.text("Intento: " + str(st.session_state.intentos))
-    
-                if st.session_state.intentos > reenvios_maximos:
-                    st.text("Se excedió el número máximo de reenvíos.")
-                    st.session_state.reenviar = False
-                    rerun = False
-    
-    elif st.session_state.get("reenviar") == True:
-            st.session_state.reenviar = False
-            st.text("Se reenvió " + str(st.session_state.intentos) + " veces.")
+        st.text("Podemos ver que hay errores todavía, por lo que habrá que pedir que lo vuelvan a mandar.")
 
+        reenvios_maximos = st.number_input("Reenvíos máximos:", 0, 10000, value=1000)
+
+        if st.button("Pedir reenvío"):
+            st.session_state.intentos = 1
+            st.session_state.reenviar = True
+            print("Reenvío solicitado")
+
+        if st.session_state.get("reenviar") == True:
+            st.session_state.semilla_override = random.random()
+            rerun = True
+            st.text("Intento: " + str(st.session_state.intentos))
+
+            if st.session_state.intentos > reenvios_maximos:
+                st.text("Se excedió el número máximo de reenvíos.")
+                st.session_state.reenviar = False
+                rerun = False
+
+    elif st.session_state.get("reenviar") == True:
+        st.session_state.reenviar = False
+        st.text("Se reenvió " + str(st.session_state.intentos) + " veces.")
 
 with col5_2:
     texto = ""
+    for i in range(len(M)):
+        if M[i] is None:
+            texto += "Error"
+        else:
+            for n in M[i]:
+                if n is None:
+                    continue
+                texto += str(n.valor) + "&nbsp;"
+        texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
+        if limitar_letras and i % l_por_linea == l_por_linea - 1:
+            texto += "\n\n"
 
-    if "con_ruido" in st.session_state:
-        R = st.session_state.corregido
-        C = reed_solomon.decodificar(R, False)
-        texto = ""
-        for i in range(len(C)):
-            if C[i] is None:
-                texto += "Error"
-            else:
-                for n in C[i]:
-                    if n is None:
-                        continue
-                    texto += str(n.valor) + "&nbsp;"
-            texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
-            if limitar_letras and i % l_por_linea == l_por_linea - 1:
-                texto += "\n\n"
-    
     with st.expander("Datos convertidos decodificados:", True):
         st.write(texto)
-            
-    
-    
 
 st.divider()
+
+
 
 st.header("6. Decodificar")
 
-st.text("Datos recibidos decodificados y convertidos:")
-if "con_ruido" in st.session_state:
-    R = st.session_state.corregido
-    C = reed_solomon.decodificar(R, False)
-    texto = reed_solomon.desconvertir_texto(C, ascii, False)
-    if not is_ascii_art:
-        st.subheader(texto)
-    else:
-        st.code(texto, language=None)
-    
-    if rerun:
-        st.session_state.intentos += 1
-        time.sleep(0.01)
-        st.rerun()
+mensaje = reed_solomon.desconvertir_texto(M, ascii, False)
+
+st.text("Datos decodificados y convertidos:")
+
+if not is_ascii_art:
+    st.subheader(mensaje)
+else:
+    st.code(mensaje, language=None)
+
+# Para el reenvío automático
+if rerun:
+    st.session_state.intentos += 1
+    time.sleep(0.01)
+    st.rerun()
 
 st.divider()
+
+
 
 st.header("7. Resumen Estadístico")
 
 if "codificado" in st.session_state and "con_ruido" in st.session_state and "corregido" in st.session_state:
     col7_1, col7_2 = st.columns(2)
-
+    
     with col7_1:
 
         if st.session_state.probabilidad != -1:
@@ -412,21 +414,8 @@ if "codificado" in st.session_state and "con_ruido" in st.session_state and "cor
 
         entrada = st.session_state.codificado
         sin_corregir = st.session_state.con_ruido
-        corregido = st.session_state.corregido
-
-        # st.write(entrada)
-        # st.write(sin_corregir)
-        # st.write(corregido)
 
         sin_error = un_error = mas_errores = 0
-        # for i in range(len(corregido)):
-        #     if entrada[i] != sin_corregir[i]:
-        #         if entrada[i] != corregido[i]:
-        #             mas_errores += 1
-        #         else:
-        #             un_error += 1
-        #     else:
-        #         sin_error += 1
 
         for i in range(len(sin_corregir)):
             errores = 0
@@ -440,11 +429,10 @@ if "codificado" in st.session_state and "con_ruido" in st.session_state and "cor
             else:
                 mas_errores += 1
         
-
         datos_tabla = [ {
-            "Sin error": f"{sin_error / len(corregido) * 100}%",
-            "Un error (se corrige)": f"{un_error / len(corregido) * 100}%",
-            "Dos o más errores": f"{mas_errores / len(corregido) * 100}%"
+            "Sin error": f"{sin_error / len(sin_corregir) * 100}%",
+            "Un error (se corrige)": f"{un_error / len(sin_corregir) * 100}%",
+            "Dos o más errores": f"{mas_errores / len(sin_corregir) * 100}%"
         } ]
 
         st.table(datos_tabla)

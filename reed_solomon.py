@@ -92,18 +92,13 @@ def decodificar(mensajes: list, corr: bool):
             M.append(None)
     return M
 
-def codificar_uno(m):
-    res = []
+def codificar_uno(M):
+    C = []
     for i in range(1, 7, 1):
         x = base_7(i)
-        val = m[0] + m[1] * x + m[2] * x ** 2
-        res.append(val)
-
-    s = ""
-    for val in res:
-        s += str(val) + " "
-
-    return res
+        c = M[0] + M[1] * x + M[2] * x ** 2
+        C.append(c)
+    return C
 
 def decodificar_uno(C: list):
     m0 = base_7(0)
@@ -141,8 +136,6 @@ def es_valido(r: list) -> bool:
     
     S1, S2, S3 = sindromes(r)
 
-    r = [base_7(n) for n in r]
-    
     if S1 == S2 == S3 == 0:
         return True
 
@@ -162,10 +155,8 @@ def corregir_todo(mensajes: list):
 
 def corregir(r: list) -> list | None:
     if r is None:
-        # print("Rechazado: " + str(r))
         return None
     if len(r) != 6:
-        # print("Rechazado: " + " ".join(str(r)))
         return None
     
     S1, S2, S3 = sindromes(r)
@@ -176,16 +167,15 @@ def corregir(r: list) -> list | None:
         # Se acepta
         pass
     elif S1 == 0 or S2 == 0:
-        # print("Rechazado: " + " ".join(str(r)))
         print("Rechazado")
         return None
     else:
         X = S2 * S1 ** -1
         E = S1 ** 2 * S2 ** -1
-        print("X =", X, "E =", E)
+        print("Mensaje recibido: ", [n.valor for n in r])
         print("S1 =", S1, "S2 =", S2, "S3 =", S3)
+        print("X =", X, "E =", E)
         if S3 != S2 * X:
-            # print("Rechazado: " + " ".join(str(r)))
             print("Rechazado")
             return None
         else:
