@@ -41,9 +41,13 @@ def decodificar(mensajes: list, corr: bool):
     M = []
 
     for mensaje in mensajes:
-        if not corr and not es_valido(mensaje):
-            M.append(None)
-            continue
+        if not corr:
+            if not es_valido(mensaje):
+                M.append(None)
+                continue
+            else:
+                M.append(mensaje)
+                continue
 
         corregido = corregir(mensaje)
         if corregido != None:
@@ -162,12 +166,16 @@ def corregir(r: list) -> list | None:
         pass
     elif S1 == 0 or S2 == 0:
         # print("Rechazado: " + " ".join(str(r)))
+        print("Rechazado")
         return None
     else:
-        X = S1 ** -1
+        X = S2 * S1 ** -1
         E = S1 ** 2 * S2 ** -1
+        print("X =", X, "E =", E)
+        print("S1 =", S1, "S2 =", S2, "S3 =", S3)
         if S3 != S2 * X:
             # print("Rechazado: " + " ".join(str(r)))
+            print("Rechazado")
             return None
         else:
             nuevo = r[X.valor - 1] - E
