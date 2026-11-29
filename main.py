@@ -4,6 +4,7 @@ import canal
 import random
 import time
 from base_7 import base_7
+import ascii_art
 
 st.set_page_config(
     layout="wide"
@@ -14,7 +15,6 @@ st.subheader("Por Salo-Ch")
 st.markdown("**_Todo el código fue escrito por mí._**")
 
 st.divider()
-
 
 colset1, colset2 = st.columns(2)
 with colset1:
@@ -35,9 +35,18 @@ codificar = False
 
 st.header("1. Capturar")
 
-modo_mensaje = st.radio("Modo de Codificación", ["Codificación estándar", "Codificación extendida (todo valor Unicode válido menor a 7^3)", "Enviar letras aleatorias"])
-st.session_state.ascii = modo_mensaje == "Codificación extendida (todo valor Unicode válido menor a 7^3)"
+modo_mensaje = st.radio("Modo de Codificación", [
+    "Codificación estándar",
+    "Codificación extendida (todo valor Unicode válido menor a 7^3)",
+    "Enviar letras aleatorias",
+    'Enviar imagen como "ASCII Art"'
+    ])
+ascii = \
+    modo_mensaje == "Codificación extendida (todo valor Unicode válido menor a 7^3)" or \
+    modo_mensaje == 'Enviar imagen como "ASCII Art"'
+is_ascii_art = modo_mensaje == 'Enviar imagen como "ASCII Art"'
 mensajes_aleatorios = modo_mensaje == "Enviar letras aleatorias"
+
 
 
 if not "mensaje" in st.session_state:
@@ -45,33 +54,46 @@ if not "mensaje" in st.session_state:
 
 mensaje = st.session_state.mensaje
 
-col1_1, col1_2 = st.columns(2)
-
-with col1_1:
-    if not mensajes_aleatorios:
-        pendiente = st.text_input("Introduce tu mensaje: ")
-    else:
-        num_mensajes = st.number_input("Introduce el número de letras aleatorias a enviar:", value=100)
-        pendiente = ""
-        for i in range(num_mensajes):
-            n = random.randint(0, 26)
-            m = [base_7(n // 49), base_7(n // 7), base_7(n % 7)]
-            pendiente += reed_solomon.nums_a_letra(m, st.session_state.ascii)
-        
-        st.text("Mensaje a enviar:")
-        st.text(pendiente)
-    if st.button("Capturar"):
-        st.session_state.mensaje = pendiente
-        mensaje = pendiente
-        print("Mensaje capturado")
-    if mensaje != "":
-        codificar = True
-with col1_2:
-    st.text("");
-    if pendiente != "":
+pendiente = ""
+if not is_ascii_art:
+    col1_1, col1_2 = st.columns(2)
+    with col1_1:
+        if not mensajes_aleatorios:
+            pendiente = st.text_input("Introduce tu mensaje: ")
+        else:
+            num_mensajes = st.number_input("Introduce el número de letras aleatorias a enviar:", value=100)
+            pendiente = ""
+            for i in range(num_mensajes):
+                n = random.randint(0, 26)
+                m = [base_7(n // 49), base_7(n // 7), base_7(n % 7)]
+                pendiente += reed_solomon.nums_a_letra(m, ascii)
+            
+            st.text("Mensaje a enviar:")
+            st.text(pendiente)
+    with col1_2:
+        st.text("");
         valido = True
         for m in pendiente:
-            if not reed_solomon.es_caracter_valido(m, st.session_state.ascii):
+            if not reed_solomon.es_caracter_valido(m, ascii):
+                valido = False
+                break
+        if valido:
+            st.success("Mensaje válido.")
+        else:
+            st.error("Mensaje inválido, los caracteres inválidos se mostrarán como huecos.")
+else:
+    col1_1, col1_2 = st.columns([1, 2])
+
+    with col1_1:
+        imagen = st.file_uploader("Sube una imagen", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=False)
+        ancho = st.number_input("Ancho (px)", 50)
+
+        pendiente = ascii_art.convert_image_from_file(imagen, True, ancho)
+
+        valido = True
+        for m in pendiente:
+            if not reed_solomon.es_caracter_valido(m, ascii):
+                print(m, ord(m))
                 valido = False
                 break
         if valido:
@@ -79,6 +101,18 @@ with col1_2:
         else:
             st.error("Mensaje inválido, los caracteres inválidos se mostrarán como huecos.")
 
+    with col1_2:
+        st.code(pendiente, language=None)
+
+    
+
+
+if st.button("Capturar"):
+    st.session_state.mensaje = pendiente
+    mensaje = pendiente
+    print("Mensaje capturado")
+if mensaje != "":
+    codificar = True
 
 
 st.divider()
@@ -89,8 +123,8 @@ col2_1, col2_2 = st.columns([2, 3])
 
 with col2_1:
     st.subheader("2.1 Convertir a base 7:")
-    st.write("Mensaje convertido:")
-    M = reed_solomon.convertir_texto(mensaje, st.session_state.ascii)
+    
+    M = reed_solomon.convertir_texto(mensaje, ascii)
     texto = ""
 
     for i in range(len(mensaje)):
@@ -107,11 +141,13 @@ with col2_1:
         texto += "&nbsp;&nbsp;&nbsp;"
         if limitar_letras and i % l_por_linea == l_por_linea - 1:
             texto += "\n\n"
-    st.markdown(texto)
+    
+    with st.expander("Mensaje convertido:", True):
+        st.markdown(texto)
 
 with col2_2:
     st.subheader("2.2 Codificar con Reed-Solomon:")
-    st.write("Mensaje codificado:")
+    
     C = reed_solomon.codificar(M)
     texto = ""
 
@@ -131,7 +167,9 @@ with col2_2:
         texto += "&nbsp;&nbsp;&nbsp;"
         if limitar_letras and i % l_por_linea == l_por_linea - 1:
             texto += "\n\n"
-    st.markdown(texto)
+    
+    with st.expander("Mensaje codificado:", True):
+        st.markdown(texto)
 
 if st.button("Enviar"):
     st.session_state.codificado = C
@@ -163,7 +201,7 @@ with col3_2:
             st.subheader("Ruido Probabilístico")
             st.write("Cada número de cada bloque tendrá una probabilidad p de recibir un error e de 1 a 6.")
 
-            st.session_state.probabilidad = st.slider("Probabilidad:", 0.0, 0.2, step=0.01)
+            st.session_state.probabilidad = st.slider("Probabilidad:", 0.0, 0.25, step=0.01)
             
             if "codificado" in st.session_state:
                 aleatorio = random.random()
@@ -206,7 +244,8 @@ st.header("4. Recibir")
 col4_1, col4_2 = st.columns([2, 1])
 
 with col4_1:
-    st.write("Datos recibidos:")
+    texto = ""
+
     if "con_ruido" in st.session_state:
         R = st.session_state.con_ruido
         texto = ""
@@ -218,10 +257,13 @@ with col4_1:
             texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
             if limitar_letras and i % l_por_linea == l_por_linea - 1:
                 texto += "\n\n"
+    
+    with st.expander("Datos recibidos:", True):
         st.write(texto)
 
 with col4_2:
-    st.write("Datos convertidos, sin corregir:")
+    texto = ""
+
     if "con_ruido" in st.session_state:
         R = st.session_state.con_ruido
         C = reed_solomon.decodificar(R, False)
@@ -238,11 +280,17 @@ with col4_2:
             texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
             if limitar_letras and i % l_por_linea == l_por_linea - 1:
                 texto += "\n\n"
+    
+    with st.expander("Datos convertidos, sin corregir:", True):
         st.write(texto)
 
 if "con_ruido" in st.session_state:
     st.write("Datos convertidos, decodificados, sin corregir:")
-    st.subheader(reed_solomon.decodificar_texto(R, st.session_state.ascii, False))
+    texto = reed_solomon.decodificar_texto(R, ascii, False)
+    if not is_ascii_art:
+        st.subheader(texto)
+    else:
+        st.code(texto, language=None)
     st.write("Lugares donde aparece un tache son letras que tuvieron un error en transporte.")
 
 st.divider()
@@ -256,7 +304,8 @@ st.write("Ahora vamos a intentar corregir los datos recibidos.")
 col5_1, col5_2 = st.columns([2, 1])
 
 with col5_1:
-    st.text("Datos recibidos corregidos:")
+    texto = ""
+
     if "con_ruido" in st.session_state:
         R = st.session_state.con_ruido
         C = reed_solomon.corregir_todo(R)
@@ -273,6 +322,8 @@ with col5_1:
             texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
             if limitar_letras and i % l_por_linea == l_por_linea - 1:
                 texto += "\n\n"
+    
+    with st.expander("Datos recibidos corregidos:", True):
         st.write(texto)
 
     if "Error" in texto:
@@ -301,7 +352,8 @@ with col5_1:
 
 
 with col5_2:
-    st.text("Datos convertidos decodificados:")
+    texto = ""
+
     if "con_ruido" in st.session_state:
         R = st.session_state.corregido
         C = reed_solomon.decodificar(R, False)
@@ -317,6 +369,8 @@ with col5_2:
             texto += "&nbsp;&nbsp;&nbsp;&nbsp;"
             if limitar_letras and i % l_por_linea == l_por_linea - 1:
                 texto += "\n\n"
+    
+    with st.expander("Datos convertidos decodificados:", True):
         st.write(texto)
             
     
@@ -329,8 +383,11 @@ st.header("6. Decodificar")
 st.text("Datos recibidos decodificados y convertidos:")
 if "con_ruido" in st.session_state:
     R = st.session_state.corregido
-    texto = reed_solomon.decodificar_texto(R, st.session_state.ascii, False)
-    st.subheader(texto)
+    texto = reed_solomon.decodificar_texto(R, ascii, False)
+    if not is_ascii_art:
+        st.subheader(texto)
+    else:
+        st.code(texto, language=None)
     
     if rerun:
         st.session_state.intentos += 1

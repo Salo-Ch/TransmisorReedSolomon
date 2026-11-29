@@ -7,7 +7,7 @@ def es_caracter_valido(caracter, ascii):
         return caracter.upper() in CARACTERES_VALIDOS
     else:
         n = ord(caracter)
-        return n >= ord(" ") and n <= ord("~")
+        return (n >= ord(" ") and n <= ord("~")) or n == ord("\n")
 
 def convertir_texto(texto: str, ascii: bool):
     mensajes = []
@@ -46,7 +46,7 @@ def decodificar(mensajes: list, corr: bool):
                 M.append(None)
                 continue
             else:
-                M.append(mensaje)
+                M.append(decodificar_uno(mensaje))
                 continue
 
         corregido = corregir(mensaje)
@@ -54,7 +54,6 @@ def decodificar(mensajes: list, corr: bool):
             M.append(decodificar_uno(corregido))
         else:
             M.append(None)
-
     return M
 
 def decodificar_texto(mensajes: list, ascii: bool, corr: bool):
@@ -87,8 +86,8 @@ def letra_a_nums(letra: str, ascii: bool) -> list | None:
             return None
     else:
         n = ord(letra)
-        # Todos los caracteres válidos están en el espacio entre ' ' y '~'
-        if n < ord(" ") or n > ord("~"):
+        # Todos los caracteres válidos están en el espacio entre ' ' y '~', excepto el salto de línea (10)
+        if (n < ord(" ") or n > ord("~")) and n != ord("\n"):
             print("Caracter invalido: " + letra)
             return None
 
@@ -108,7 +107,6 @@ def nums_a_letra(m, ascii: bool):
         # significa que hubieron más de dos errores, y así será visible
         return chr(n + 65)
     else:
-        # Sin pruebas de validación, para ver errores de transmisión que de casualidad resultaron en una codificación válida
         return chr(n)
 
 def codificar_uno(m):
