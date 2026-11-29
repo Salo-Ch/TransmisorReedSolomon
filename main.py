@@ -287,7 +287,9 @@ with col4_2:
 
 if "con_ruido" in st.session_state:
     st.write("Datos convertidos, decodificados, sin corregir:")
-    texto = reed_solomon.decodificar_texto(R, ascii, False)
+    R = st.session_state.con_ruido
+    C = reed_solomon.decodificar(R, False)
+    texto = reed_solomon.desconvertir_texto(C, ascii, False)
     if not is_ascii_art:
         st.subheader(texto)
     else:
@@ -384,7 +386,8 @@ st.header("6. Decodificar")
 st.text("Datos recibidos decodificados y convertidos:")
 if "con_ruido" in st.session_state:
     R = st.session_state.corregido
-    texto = reed_solomon.decodificar_texto(R, ascii, False)
+    C = reed_solomon.decodificar(R, False)
+    texto = reed_solomon.desconvertir_texto(C, ascii, False)
     if not is_ascii_art:
         st.subheader(texto)
     else:

@@ -9,67 +9,6 @@ def es_caracter_valido(caracter, ascii):
         n = ord(caracter)
         return (n >= ord(" ") and n <= ord("~")) or n == ord("\n")
 
-def convertir_texto(texto: str, ascii: bool):
-    mensajes = []
-    for char in texto:
-        codificado = letra_a_nums(char, ascii)
-        mensajes.append(codificado)
-    return mensajes
-
-def codificar(M):
-    C = []
-    for m in M:
-        if m is None:
-            C.append(None)
-            continue
-        C.append(codificar_uno(m))
-    return C
-
-def corregir_todo(mensajes: list):
-    C = []
-    
-    for mensaje in mensajes:
-        corregido = corregir(mensaje)
-        if corregido != None:
-            C.append(corregido)
-        else:
-            C.append(None)
-
-    return C
-
-def decodificar(mensajes: list, corr: bool):
-    M = []
-
-    for mensaje in mensajes:
-        if not corr:
-            if not es_valido(mensaje):
-                M.append(None)
-                continue
-            else:
-                M.append(decodificar_uno(mensaje))
-                continue
-
-        corregido = corregir(mensaje)
-        if corregido != None:
-            M.append(decodificar_uno(corregido))
-        else:
-            M.append(None)
-    return M
-
-def decodificar_texto(mensajes: list, ascii: bool, corr: bool):
-    texto = ""
-    for mensaje in mensajes:
-        if not corr and not es_valido(mensaje):
-            texto += "☒"
-            continue
-        
-        corregido = corregir(mensaje)
-        if corregido != None:
-            texto += nums_a_letra(decodificar_uno(corregido), ascii)
-        else:
-            texto += "☒"
-    return texto
-
 def letra_a_nums(letra: str, ascii: bool) -> list | None:
     if len(letra) != 1:
         return None
@@ -96,6 +35,9 @@ def letra_a_nums(letra: str, ascii: bool) -> list | None:
     return valores
 
 def nums_a_letra(m, ascii: bool):
+    if m is None:
+        return "☒"
+
     # Regresar de base 7
     n = m[0].valor * 49 + m[1].valor * 7 + m[2].valor
 
@@ -109,6 +51,47 @@ def nums_a_letra(m, ascii: bool):
     else:
         return chr(n)
 
+def convertir_texto(texto: str, ascii: bool):
+    mensajes = []
+    for char in texto:
+        codificado = letra_a_nums(char, ascii)
+        mensajes.append(codificado)
+    return mensajes
+
+def desconvertir_texto(mensajes: list, ascii: bool, corr: bool):
+    texto = ""
+    for m in mensajes:
+        texto += nums_a_letra(m, ascii)
+    return texto
+
+def codificar(M):
+    C = []
+    for m in M:
+        if m is None:
+            C.append(None)
+            continue
+        C.append(codificar_uno(m))
+    return C
+
+def decodificar(mensajes: list, corr: bool):
+    M = []
+
+    for mensaje in mensajes:
+        if not corr:
+            if not es_valido(mensaje):
+                M.append(None)
+                continue
+            else:
+                M.append(decodificar_uno(mensaje))
+                continue
+
+        corregido = corregir(mensaje)
+        if corregido != None:
+            M.append(decodificar_uno(corregido))
+        else:
+            M.append(None)
+    return M
+
 def codificar_uno(m):
     res = []
     for i in range(1, 7, 1):
@@ -121,6 +104,24 @@ def codificar_uno(m):
         s += str(val) + " "
 
     return res
+
+def decodificar_uno(C: list):
+    m0 = base_7(0)
+    for c in C:
+        m0 += c
+    m0 = m0.inv_ad()
+
+    m1 = base_7(0)
+    for i in range(len(C)):
+        m1 += C[i] * (base_7(i + 1) ** 5)
+    m1 = m1.inv_ad()
+
+    m2 = base_7(0)
+    for i in range(len(C)):
+        m2 += C[i] * (base_7(i + 1) ** 4)
+    m2 = m2.inv_ad()
+
+    return [m0, m1, m2]
 
 def sindromes(r):
     S = []
@@ -146,6 +147,18 @@ def es_valido(r: list) -> bool:
         return True
 
     return False
+
+def corregir_todo(mensajes: list):
+    C = []
+    
+    for mensaje in mensajes:
+        corregido = corregir(mensaje)
+        if corregido != None:
+            C.append(corregido)
+        else:
+            C.append(None)
+
+    return C
 
 def corregir(r: list) -> list | None:
     if r is None:
@@ -181,21 +194,3 @@ def corregir(r: list) -> list | None:
             # Para verificar
             corregir(r)
     return r
-
-def decodificar_uno(C: list):
-    m0 = base_7(0)
-    for c in C:
-        m0 += c
-    m0 = m0.inv_ad()
-
-    m1 = base_7(0)
-    for i in range(len(C)):
-        m1 += C[i] * (base_7(i + 1) ** 5)
-    m1 = m1.inv_ad()
-
-    m2 = base_7(0)
-    for i in range(len(C)):
-        m2 += C[i] * (base_7(i + 1) ** 4)
-    m2 = m2.inv_ad()
-
-    return [m0, m1, m2]
