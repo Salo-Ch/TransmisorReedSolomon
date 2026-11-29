@@ -3,14 +3,22 @@ from base_7 import base_7
 CARACTERES_VALIDOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ "
 
 def es_caracter_valido(caracter, ascii):
+    if len(caracter) != 1:
+        return False
+
     if not ascii:
         return caracter.upper() in CARACTERES_VALIDOS
     else:
         n = ord(caracter)
+        # Todos los caracteres válidos están en el espacio entre ' ' y '~', excepto el salto de línea (10)
         return (n >= ord(" ") and n <= ord("~")) or n == ord("\n")
 
 def letra_a_nums(letra: str, ascii: bool) -> list | None:
     if len(letra) != 1:
+        return None
+
+    if not es_caracter_valido(letra, True):
+        print("Caracter invalido: " + letra)
         return None
 
     if not ascii:
@@ -19,16 +27,8 @@ def letra_a_nums(letra: str, ascii: bool) -> list | None:
         # Manejar espacio
         if n == -33:
             n = 26
-        
-        elif n < 0 or n > 25:
-            print("Caracter invalido: " + letra)
-            return None
     else:
         n = ord(letra)
-        # Todos los caracteres válidos están en el espacio entre ' ' y '~', excepto el salto de línea (10)
-        if (n < ord(" ") or n > ord("~")) and n != ord("\n"):
-            print("Caracter invalido: " + letra)
-            return None
 
     valores = [base_7(n // 49), base_7(n // 7), base_7(n % 7)]
 
