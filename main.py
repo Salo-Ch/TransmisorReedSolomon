@@ -86,7 +86,7 @@ else:
 
     with col1_1:
         imagen = st.file_uploader("Sube una imagen", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=False)
-        ancho = st.number_input("Ancho (px)", 50)
+        ancho = st.number_input("Ancho (px)", value=50)
 
         pendiente = ascii_art.convert_image_from_file(imagen, True, ancho)
 
@@ -229,11 +229,12 @@ with col3_2:
             subcols = st.columns(6)
             valores = [base_7(subcol.number_input(f"r_{i}", 0, 6)) for i, subcol in enumerate(subcols)]
             R = [valores]
-
-    if st.button("Pasar"):
-        st.session_state.con_ruido = R
-        st.session_state.reenviar = False
-        print("Mensaje pasado al receptor");
+    
+    if not R == []:
+        if st.button("Pasar"):
+            st.session_state.con_ruido = R
+            st.session_state.reenviar = False
+            print("Mensaje pasado al receptor");
     if st.session_state.get("reenviar"):
         st.session_state.con_ruido = R
 
