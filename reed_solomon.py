@@ -1,11 +1,18 @@
 from base_7 import base_7
 
-CARACTERES_VALIDOS = "abcdefghijklmnopqrstuvwxyz "
+CARACTERES_VALIDOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ "
 
-def convertir_texto(texto: str):
+def es_caracter_valido(caracter, ascii):
+    if not ascii:
+        return caracter.upper() in CARACTERES_VALIDOS
+    else:
+        n = ord(caracter)
+        return n >= ord(" ") and n <= ord("~")
+
+def convertir_texto(texto: str, ascii: bool):
     mensajes = []
     for char in texto:
-        codificado = letra_a_nums(char)
+        codificado = letra_a_nums(char, ascii)
         mensajes.append(codificado)
     return mensajes
 
@@ -30,7 +37,7 @@ def corregir_todo(mensajes: list):
 
     return C
 
-def decodificar(mensajes: list, corr: bool = True):
+def decodificar(mensajes: list, corr: bool):
     M = []
 
     for mensaje in mensajes:
@@ -46,43 +53,59 @@ def decodificar(mensajes: list, corr: bool = True):
 
     return M
 
-def decodificar_texto(mensajes: list, corr: bool = True):
+def decodificar_texto(mensajes: list, ascii: bool, corr: bool):
     texto = ""
     for mensaje in mensajes:
         if not corr and not es_valido(mensaje):
-            texto += "\\_"
+            texto += "☒"
             continue
         
         corregido = corregir(mensaje)
         if corregido != None:
-            texto += nums_a_letra(decodificar_uno(corregido))
+            texto += nums_a_letra(decodificar_uno(corregido), ascii)
         else:
-            texto += "\\_"
+            texto += "☒"
     return texto
 
-def letra_a_nums(letra: str) -> list | None:
+def letra_a_nums(letra: str, ascii: bool) -> list | None:
     if len(letra) != 1:
         return None
 
-    # Letra a número
-    n = ord(letra.lower()) - 97
-    
-    # Manejar espacio
-    if n == -65:
-        n = 26
-    elif n < 0 or n > 25:
-        print("Caracter invalido: " + letra)
-        return None
+    if not ascii:
+        # Letra a número
+        n = ord(letra.upper()) - 65
+        # Manejar espacio
+        if n == -33:
+            n = 26
+        
+        elif n < 0 or n > 25:
+            print("Caracter invalido: " + letra)
+            return None
+    else:
+        n = ord(letra)
+        # Todos los caracteres válidos están en el espacio entre ' ' y '~'
+        if n < ord(" ") or n > ord("~"):
+            print("Caracter invalido: " + letra)
+            return None
 
     valores = [base_7(n // 49), base_7(n // 7), base_7(n % 7)]
 
     return valores
 
-def nums_a_letra(m):
+def nums_a_letra(m, ascii: bool):
+    # Regresar de base 7
     n = m[0].valor * 49 + m[1].valor * 7 + m[2].valor
-    if n == 26:
-        return " "
-    return chr(n + 97).upper()
+
+    if not ascii:
+        # Manejar espacio
+        if n == 26:
+            return " "
+        # Asumimos que el caracter es válido, si el mensaje codificado es válido pero el caracter no 
+        # significa que hubieron más de dos errores, y así será visible
+        return chr(n + 65)
+    else:
+        # Sin pruebas de validación, para ver errores de transmisión que de casualidad resultaron en una codificación válida
+        return chr(n)
 
 def codificar_uno(m):
     res = []
