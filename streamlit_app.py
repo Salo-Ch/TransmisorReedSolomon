@@ -286,7 +286,7 @@ with col4_2:
         if limitar_letras and i % l_por_linea == l_por_linea - 1:
             texto += "\n\n"
     
-    with st.expander("Datos convertidos, sin corregir:", True):
+    with st.expander("Datos decodificados, sin corregir:", True):
         st.write(texto)
 
 st.write("Datos decodificados, desconvertidos, sin corregir:")
@@ -374,7 +374,7 @@ with col5_2:
         if limitar_letras and i % l_por_linea == l_por_linea - 1:
             texto += "\n\n"
 
-    with st.expander("Datos convertidos decodificados:", True):
+    with st.expander("Datos corregidos decodificados:", True):
         st.write(texto)
 
 st.divider()
